@@ -1,0 +1,37 @@
+# Publishes a release with verse-numbers.mext when a version tag such as v2.3 is pushed.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check that the tag matches the version in the manifest
+        run: |
+          version=$(jq -r .version verse-numbers/manifest.json)
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but verse-numbers/manifest.json says version $version."
+            exit 1
+          fi
+
+      - name: Build the extension
+        run: ./package.sh
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" verse-numbers.mext \
+            --verify-tag \
+            --title "Verse numbers ${GITHUB_REF_NAME#v}" \
+            --notes "Drag \`verse-numbers.mext\` onto MuseScore's window, then enable **Verse numbers** under Home > Plugins. Needs MuseScore 4 on Mac, Windows or Linux." \
+            --generate-notes

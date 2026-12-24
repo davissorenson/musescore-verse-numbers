@@ -5,8 +5,8 @@ Repeats each verse number at the start of every line of music.
 ## Install
 Needs MuseScore 4 on Mac, Windows or Linux.
 
-Drag `verse-numbers.mext` onto MuseScore's window, then enable **Verse numbers** under Home > Plugins.
-`./package.sh` builds that file.
+Download `verse-numbers.mext` from the latest release and drag it onto MuseScore's window. Then enable
+**Verse numbers** under Home > Plugins.
 
 If you are working on the code, `./install.sh` copies it straight into MuseScore instead. Restart MuseScore afterwards.
 
@@ -47,3 +47,9 @@ and leaves the originals as they are. Each score keeps the numerals and mark it 
 On Windows, run it in [Git Bash](https://git-scm.com/downloads). If it can't find MuseScore, for example
 because you use an AppImage, say where it is: `MSCORE=~/MuseScore.AppImage ./update_all.sh …`
 The Flatpak and Snap versions of MuseScore are not supported by this script.
+
+## Making a release
+Raise `version` in `verse-numbers/manifest.json` and commit it, then push a matching tag:
+`git tag v2.4 && git push origin main v2.4`. GitHub builds `verse-numbers.mext` and publishes it.
+MuseScore only offers to update an installed copy if the version has changed.
+To build the file yourself, run `./package.sh`.
