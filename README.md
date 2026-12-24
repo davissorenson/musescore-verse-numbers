@@ -53,3 +53,6 @@ Raise `version` in `verse-numbers/manifest.json` and commit it, then push a matc
 `git tag v2.4 && git push origin main v2.4`. GitHub builds `verse-numbers.mext` and publishes it.
 MuseScore only offers to update an installed copy if the version has changed.
 To build the file yourself, run `./package.sh`.
+
+## License
+Copyright (C) 2026 Davis Sorenson. Licensed under the GNU General Public License, version 3. See `LICENSE`.
