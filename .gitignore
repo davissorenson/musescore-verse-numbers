@@ -1,0 +1,5 @@
+.DS_Store
+# Scores are kept out of the repository
+/test_scores/
+/numbered_scores/
+/verse-numbers.mext

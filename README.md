@@ -1,0 +1,49 @@
+# Verse numbers for MuseScore
+
+Repeats each verse number at the start of every line of music.
+
+## Install
+Needs MuseScore 4 on Mac, Windows or Linux.
+
+Drag `verse-numbers.mext` onto MuseScore's window, then enable **Verse numbers** under Home > Plugins.
+`./package.sh` builds that file.
+
+If you are working on the code, `./install.sh` copies it straight into MuseScore instead. Restart MuseScore afterwards.
+
+## Use
+Choose **Plugins > Lyrics > Verse numbers**. The window shows how the score is numbered now
+and changes nothing until you do.
+
+- **Show verse numbers:** on every line, or on the first line only. Unticking it
+  removes all the numbers, including ones you typed yourself.
+- **Keep up to date as I edit:** follows your line breaks while the window is open. It is off until
+  you tick it, and is remembered for each score (as a score property, `verseNumbersAutomatic`, once you save).
+- **Numerals:** 1 2 3, Devanagari, Bengali, Burmese, Khmer, Thai, Lao, Chinese or Ethiopic.
+- **After the number:** a period, closing parenthesis, colon, Chinese comma (、), danda (।),
+  Burmese full stop (။), nothing, or **Custom…** for any other punctuation mark or symbol.
+  Letters, digits and spaces can't be used. With nothing or a custom mark, type your own numbers with a non-breaking
+  space after them, as in `2` Option+Space or `2-` Option+Space, or they are taken for part of the lyrics.
+- **Gap after each number:** 100% is one ordinary non-breaking space. The button next to it goes back to 100%.
+- **Non-breaking space:** Option+Space on a Mac, Ctrl+Space on Windows and Linux.
+- **Update now** is available when line breaks or lyrics have changed since the numbers were added.
+
+`USER_STORIES.md` describes what the window is meant to do.
+
+A line is numbered only if every verse has words on it, so refrains and
+single-verse words under the bass staff are left alone.
+
+If a verse starts with a quote mark or other punctuation, its first syllable is
+moved right so that its number lines up with the others.
+
+MuseScore only left-aligns syllables numbered with 0-9. With other numerals the
+extension moves the numbered syllables so that they line up.
+
+Right-to-left scripts are not supported.
+
+## Whole folder of scores
+`./update_all.sh test_scores numbered_scores` writes a copy numbered on every line
+and leaves the originals as they are. Each score keeps the numerals and mark it already uses. It does not need the extension to be installed.
+
+On Windows, run it in [Git Bash](https://git-scm.com/downloads). If it can't find MuseScore, for example
+because you use an AppImage, say where it is: `MSCORE=~/MuseScore.AppImage ./update_all.sh …`
+The Flatpak and Snap versions of MuseScore are not supported by this script.

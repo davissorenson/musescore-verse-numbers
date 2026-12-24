@@ -1,0 +1,10 @@
+{
+    "uri": "musescore://extensions/verse-numbers-batch",
+    "type": "macros",
+    "title": "Verse numbers (batch)",
+    "apiversion": 1,
+
+    "actions": [
+        {"code": "update", "type": "macros", "title": "Update", "path": "update.js"}
+    ]
+}

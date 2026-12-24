@@ -1,0 +1,13 @@
+{
+    "uri": "musescore://extensions/verse-numbers",
+    "type": "form",
+    "title": "Verse numbers",
+    "description": "Shows verse numbers on every line of music or on the first line only.",
+    "category": "lyrics",
+    "version": "2.3",
+    "apiversion": 1,
+
+    "actions": [
+        {"code": "window", "type": "form", "title": "Verse numbers", "path": "window.qml", "modal": false}
+    ]
+}
