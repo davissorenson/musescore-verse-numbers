@@ -5,8 +5,8 @@ Repeats each verse number at the start of every line of music.
 ## Install
 Needs MuseScore 4 on Mac, Windows or Linux.
 
-Download `verse-numbers.mext` from the latest release and drag it onto MuseScore's window. Then enable
-**Verse numbers** under Home > Plugins.
+Download `verse-numbers.mext` from the latest release and drag it onto MuseScore's window.
+Restart MuseScore, then enable **Verse numbers** under Home > Plugins if it isn't already.
 
 If you are working on the code, `./install.sh` copies it straight into MuseScore instead. Restart MuseScore afterwards.
 

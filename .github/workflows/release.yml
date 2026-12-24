@@ -33,5 +33,5 @@ jobs:
           gh release create "$GITHUB_REF_NAME" verse-numbers.mext \
             --verify-tag \
             --title "Verse numbers ${GITHUB_REF_NAME#v}" \
-            --notes "Drag \`verse-numbers.mext\` onto MuseScore's window, then enable **Verse numbers** under Home > Plugins. Needs MuseScore 4 on Mac, Windows or Linux." \
+            --notes "Drag \`verse-numbers.mext\` onto MuseScore's window and restart MuseScore. Then enable **Verse numbers** under Home > Plugins if it isn't already. Needs MuseScore 4 on Mac, Windows or Linux." \
             --generate-notes
