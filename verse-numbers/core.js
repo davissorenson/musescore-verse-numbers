@@ -4,6 +4,11 @@
 var NBSP = "\u00A0"          // Option+Space on a Mac, Ctrl+Space elsewhere
 var EN_SPACE = "\u2002"      // twice as wide in Edwin
 var WIDE_SPACE = "\u3000"    // Chinese and Japanese space
+// Added after the usual gap to make room for a hyphen. The plugin uses this kind
+// of space for nothing else, so it can tell the room from the gap.
+var ROOM_RE = /(?:<font size="[^"]*"\/>)?\u2002(?:<font size="[^"]*"\/>)?$/
+var ROOM_SCALE = 0.6         // of an en space at the size of the lyrics
+var HYPHEN_PAD = 0.15        // between the hyphen and the word, in staff spaces
 var POINTS_PER_SPACE = 5     // font sizes are for a staff space of 5 pt
 var MAX_PASSES = 8
 
@@ -102,7 +107,10 @@ function parseNumber(text) {
     if (space === "" && mark !== "、") return null
     // With no mark or a custom one, only a non-breaking space tells a verse number from a word.
     if ((mark === "" || !isListedMark(mark)) && space.charAt(0) !== NBSP && space.charAt(0) !== "<") return null
-    return { tags: m[1], number: read.number, numerals: read.numerals, written: m[2],
+    var gap = space.replace(ROOM_RE, "")
+    var room = gap !== "" && gap !== space
+    if (room) space = gap
+    return { tags: m[1], number: read.number, room: room, numerals: read.numerals, written: m[2],
              mark: mark, space: space, length: m[0].length }
 }
 
@@ -280,12 +288,54 @@ function planOtherAlignment(score, numbersAt) {
     return changes
 }
 
+// Does this syllable continue a word that the line break split?
+function continuesWord(lyric) {
+    return lyric.syllabic === 2 || lyric.syllabic === 3     // end or middle
+}
+
+// MuseScore repeats the hyphen of a split word at the start of the new line, in
+// front of the number. Move that piece between the number and the word, or back
+// if there is no number. The hyphen belongs to the syllable before the break.
+// Moving a hyphen sets both its offsets to the same value; dragging one by hand
+// does not. Only hyphens moved by the plugin are ever put back.
+function wasMoved(piece) {
+    return piece.offsetX !== 0 && Math.abs(piece.offsetX - piece.userOff2.x) < 0.01
+}
+
+function planHyphens(score, words) {
+    var changes = []
+    var longest = Number(score.style.value("lyricsDashMaxLength")) || 0.6
+    words.forEach(function (word) {
+        var line = word.before.separator
+        var pieces = line ? line.spannerSegments : null
+        for (var i = 0; pieces && i < pieces.length; i++) {
+            var piece = pieces[i]
+            if (word.moved && i > 0 && i === pieces.length - 1) {
+                var width = piece.bbox.width - piece.userOff2.x
+                var middle = piece.pagePos.x - piece.offsetX + width / 2
+                var wordX = word.lyric.parent.pagePos.x + word.lyric.offsetX
+                var shift = wordX - HYPHEN_PAD - Math.min(width, longest) / 2 - middle
+                // MuseScore takes hyphens in a score it has opened for its own and
+                // would leave them out when saving. Moving them again prevents that.
+                if (Math.abs(shift - piece.offsetX) > 0.1 || line.generated) {
+                    changes.push({ hyphen: piece, shift: shift, id: word.id + "hyphen" })
+                }
+            } else if (wasMoved(piece)) {
+                changes.push({ hyphen: piece, shift: 0, id: word.id + "hyphenback" })
+            }
+        }
+    })
+    return changes
+}
+
 // Works out the edits needed, without making them.
 //   options.show    "every" = on every line, "first" = on the first line only,
 //                   "none" = nowhere; omit to add and remove nothing
 //   options.numerals, options.mark, options.percent
 //                   numerals, following mark and spacing for every number;
 //                   omit any of them to leave it as it is
+//   options.hyphens true = put the hyphen of a split word after the number,
+//                   false = where MuseScore puts it; omit to leave hyphens alone
 function planChanges(score, options) {
     var items = collect(score)
     var firstInScore = {}, firstOnLine = {}
@@ -334,8 +384,36 @@ function planChanges(score, options) {
     }
 
     var newLook = withOptions(commonLook(score, items) || { numerals: "latin", mark: ".", percent: 100 })
+    // Words in several syllables, and whether a line break splits them. MuseScore
+    // only keeps numbers written with 0-9 clear of the note, so others are left out.
+    var words = [], roomAt = {}
+    if (options.hyphens !== undefined) {
+        var previous = {}
+        for (i = 0; i < items.length; i++) {
+            item = items[i]
+            var row = item.staff + "/" + item.verse
+            var before = previous[row]
+            previous[row] = item
+            if (before && continuesWord(item.lyric)) {
+                var split = before.line < item.line
+                words.push({ index: i, split: split, lyric: item.lyric, before: before.lyric })
+                if (split && options.hyphens) roomAt[item.tick + "/" + item.staff] = true
+            }
+        }
+    }
+
+    function hyphenRoom(item, numerals, hasRoom) {
+        if (options.hyphens !== undefined) {
+            hasRoom = numerals === "latin" && roomAt[item.tick + "/" + item.staff] === true
+        }
+        if (!hasRoom) return ""
+        var size = lyricSize(score, item.lyric)
+        return '<font size="' + (size * ROOM_SCALE).toFixed(2) + '"/>' + EN_SPACE + '<font size="' + size + '"/>'
+    }
+
     var changes = []
     var numbersAt = {}, otherNumbersAt = {}
+    var movedAt = {}
     for (i = 0; i < items.length; i++) {
         item = items[i]
         lineKey = item.line + "/" + item.staff
@@ -356,11 +434,14 @@ function planChanges(score, options) {
         } else if (own) {
             var percent = spacePercent(own.space, lyricSize(score, item.lyric))
             var look = withOptions({ numerals: own.numerals, mark: own.mark, percent: percent })
-            if (look.numerals !== own.numerals || look.mark !== own.mark || Math.abs(look.percent - percent) > 1) {
-                result = own.tags + numberText(score, item.lyric, look) + text.substring(own.length)
+            var room = hyphenRoom(item, look.numerals, own.room)
+            if (look.numerals !== own.numerals || look.mark !== own.mark || Math.abs(look.percent - percent) > 1
+                    || (room !== "") !== own.room) {
+                result = own.tags + numberText(score, item.lyric, look) + room + text.substring(own.length)
             }
+            if (options.hyphens && look.numerals === "latin") movedAt[i] = true
         } else if (wanted) {
-            result = numberText(score, item.lyric, newLook) + text
+            result = numberText(score, item.lyric, newLook) + hyphenRoom(item, newLook.numerals, false) + text
         }
         var id = item.tick + "/" + item.staff + "/" + item.verse + "/"
         var marks = own ? leadingMarks(text.substring(own.length)) : ""
@@ -377,8 +458,18 @@ function planChanges(score, options) {
         }
     }
     // Positions are only meaningful once the text is final and laid out.
-    return changes.length > 0 ? changes
-           : planAlignment(numbersAt).concat(planOtherAlignment(score, otherNumbersAt))
+    if (changes.length === 0) {
+        changes = planAlignment(numbersAt).concat(planOtherAlignment(score, otherNumbersAt))
+    }
+    if (changes.length === 0 && words.length > 0) {
+        words.forEach(function (word) {
+            var item = items[word.index]
+            word.moved = word.split && movedAt[word.index] === true
+            word.id = item.tick + "/" + item.staff + "/" + item.verse + "/"
+        })
+        changes = planHyphens(score, words)
+    }
+    return changes
 }
 
 // How the score is numbered now: "every", "first" or "none".
@@ -409,6 +500,15 @@ function apply(score, options, title, makeFraction) {
     while (changes.length > 0 && passes < MAX_PASSES) {
         for (var i = 0; i < changes.length; i++) {
             var change = changes[i]
+            if (change.hyphen) {
+                // Move both ends, or MuseScore stretches the hyphen instead.
+                var end = change.hyphen.userOff2
+                end.x = change.shift
+                change.hyphen.offsetX = 0
+                change.hyphen.offsetX = change.shift
+                change.hyphen.userOff2 = end
+                continue
+            }
             if (change.text !== undefined) change.lyric.text = change.text
             if (change.offsetX !== undefined) change.lyric.offsetX = change.offsetX
         }
@@ -421,6 +521,14 @@ function apply(score, options, title, makeFraction) {
     return { edits: edits, settled: changes.length === 0 }
 }
 
+// The choice to move hyphens is saved in the score, as a property.
+var HYPHENS_TAG = "verseNumbersHyphens"
+
+function movesHyphens(score) {
+    return score.metaTag(HYPHENS_TAG) === "on"
+}
+
 if (typeof exports !== "undefined") {
     exports.apply = apply
+    exports.movesHyphens = movesHyphens
 }

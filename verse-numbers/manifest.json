@@ -4,7 +4,7 @@
     "title": "Verse numbers",
     "description": "Shows verse numbers on every line of music or on the first line only.",
     "category": "lyrics",
-    "version": "2.3",
+    "version": "2.4",
     "apiversion": 1,
 
     "actions": [

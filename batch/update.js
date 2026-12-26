@@ -1,5 +1,8 @@
 var core = require("core.js")
 
 function main() {
-    if (curScore) core.apply(curScore, { show: "every" }, "Update verse numbers", fraction)
+    if (!curScore) return
+    var options = { show: "every" }
+    if (core.movesHyphens(curScore)) options.hyphens = true
+    core.apply(curScore, options, "Update verse numbers", fraction)
 }

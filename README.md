@@ -24,6 +24,7 @@ and changes nothing until you do.
   Letters, digits and spaces can't be used. With nothing or a custom mark, type your own numbers with a non-breaking
   space after them, as in `2` Option+Space or `2-` Option+Space, or they are taken for part of the lyrics.
 - **Gap after each number:** 100% is one ordinary non-breaking space. The button next to it goes back to 100%.
+- **Put hyphens of split words after the number (experimental):** see below.
 - **Non-breaking space:** Option+Space on a Mac, Ctrl+Space on Windows and Linux.
 - **Update now** is available when line breaks or lyrics have changed since the numbers were added.
 
@@ -40,6 +41,19 @@ extension moves the numbered syllables so that they line up.
 
 Right-to-left scripts are not supported.
 
+### Hyphens of split words
+When a line break splits a word, MuseScore repeats the hyphen in front of the number: `-1. mään`.
+With this option the extension moves it: `1. -mään`. It is off until you tick it, is remembered for
+each score, and only works with the numerals 1 2 3.
+
+It is prone to breaking:
+- MuseScore forgets the moved hyphens if you open a score and save it again. Press **Update now** before
+  you save, or have **Keep up to date as I edit** on with the window open.
+- The hyphens don't follow later changes to the layout or line breaks until the numbers are updated.
+
+To hide those hyphens instead, turn off MuseScore's own style setting for showing a hyphen
+before the first syllable of a line.
+
 ## Whole folder of scores
 `./update_all.sh test_scores numbered_scores` writes a copy numbered on every line
 and leaves the originals as they are. Each score keeps the numerals and mark it already uses. It does not need the extension to be installed.
@@ -50,7 +64,7 @@ The Flatpak and Snap versions of MuseScore are not supported by this script.
 
 ## Making a release
 Raise `version` in `verse-numbers/manifest.json` and commit it, then push a matching tag:
-`git tag v2.4 && git push origin main v2.4`. GitHub builds `verse-numbers.mext` and publishes it.
+`git tag v2.5 && git push origin main v2.5`. GitHub builds `verse-numbers.mext` and publishes it.
 MuseScore only offers to update an installed copy if the version has changed.
 To build the file yourself, run `./package.sh`.
 

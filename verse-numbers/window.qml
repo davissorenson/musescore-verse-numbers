@@ -46,8 +46,23 @@ MuseScore {
         tick()
     }
 
+    // Hyphens are left alone unless this score has the option on.
+    function withHyphens(options) {
+        if (options.hyphens === undefined && Core.movesHyphens(curScore)) options.hyphens = true
+        return options
+    }
+
+    function setHyphens(on) {
+        if (!curScore) return
+        curScore.setMetaTag(Core.HYPHENS_TAG, on ? "on" : "off")
+        root.lastApplied = ""
+        edit({ hyphens: on }, on ? "Move hyphens after verse numbers" : "Move hyphens back")
+        tick()
+    }
+
     function edit(options, title) {
         if (!curScore) return
+        withHyphens(options)
         Core.apply(curScore, options, title, root.fraction)
         root.pending = ""
     }
@@ -132,14 +147,14 @@ MuseScore {
 
         var automatic = isAutomatic()
         var numbering = Core.currentShow(curScore)
-        var changes = Core.planChanges(curScore, { show: root.show })
+        var changes = Core.planChanges(curScore, withHyphens({ show: root.show }))
         if (automatic) {
             root.show = "every"
         } else if (switched || (changes.length > 0 && numbering !== root.show)) {
             // The score was numbered or undone some other way: show what is there.
             root.show = numbering
         }
-        changes = Core.planChanges(curScore, { show: root.show })
+        changes = Core.planChanges(curScore, withHyphens({ show: root.show }))
         showLook(switched)
 
         var wanted = Core.signature(changes)
@@ -168,6 +183,7 @@ MuseScore {
 
     function showState(automatic, outdated, message) {
         showBox.checked = root.show !== "none"
+        hyphensBox.checked = Boolean(curScore) && Core.movesHyphens(curScore)
         everyButton.checked = root.placement === "every"
         firstButton.checked = root.placement === "first"
         automaticBox.checked = automatic
@@ -335,6 +351,24 @@ MuseScore {
                 toolTipTitle: "Reset gap to 100%"
                 onClicked: root.setGap(100)
             }
+        }
+
+        CheckBox {
+            id: hyphensBox
+            Layout.fillWidth: true
+            enabled: root.show === "every" && Core.NUMERALS[numeralsControl.currentIndex].id === "latin"
+            text: "Put hyphens of split words after the number"
+            onClicked: root.setHyphens(!checked)
+        }
+
+        StyledTextLabel {
+            Layout.fillWidth: true
+            Layout.leftMargin: 28
+            Layout.topMargin: -8
+            horizontalAlignment: Text.AlignLeft
+            wrapMode: Text.WordWrap
+            enabled: hyphensBox.enabled
+            text: "Experimental and prone to breaking. After opening a score, update it here before you save, or the hyphens move back. Check them before you print."
         }
 
         SeparatorLine { Layout.topMargin: 4 }

@@ -33,6 +33,13 @@ The user is an editor preparing scores in MuseScore.
 - Changing the gap never adds or removes numbers.
 - The gap is unavailable when the score has no numbers.
 
+## Words split by a line break
+**As an editor, I want the hyphen between the number and the word,** so a split word reads `1. -mään`, not `-1. mään`.
+- I can turn this on for each score. It is off until I do.
+- The window warns me that it is prone to breaking, and what to do before I save.
+- The hyphen at the end of the previous line stays, and the numbers still line up.
+- Turning it off puts everything back. Hyphens I moved by hand are left alone unless they follow a number.
+
 ## Removing verse numbers
 **As an editor, I want to take numbers out again,** either the repeats or all of them.
 - "On the first line only" keeps one number per verse.
